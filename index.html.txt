@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PS-Ratespiel</title>
+    <!-- Inter Font von Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS für schnelles Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #f7fafc;
+            transition: background-color 0.3s ease;
+        }
+
+        .game-container, .home-container {
+            max-width: 600px;
+            margin: 4rem auto;
+            padding: 2rem;
+            background-color: #2d3748;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-message.show {
+            animation: slideInFromTop 0.5s ease-out;
+        }
+
+        @keyframes slideInFromTop {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .interactive-element {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .interactive-element:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .car-image {
+            transition: transform 0.5s ease-in-out;
+            border-radius: 0.75rem;
+        }
+        .car-image:hover {
+            transform: scale(1.02);
+        }
+
+        /* Impressum Modal Styling */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal-content {
+            background-color: #2d3748;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 400px;
+            border-radius: 1rem;
+            text-align: center;
+            animation: zoomIn 0.3s ease-out;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close-button:hover,
+        .close-button:focus {
+            color: #fff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* New Highscore Animation */
+        .highscore-animation {
+            animation: highscorePop 0.8s ease-in-out;
+        }
+        @keyframes highscorePop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        
+        .temp-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #10b981;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            animation: fadeOut 3s forwards;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; display: none; }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- Startseite -->
+    <div id="home-container" class="home-container flex flex-col items-center text-center">
+        <h1 class="text-5xl font-extrabold mb-4 text-white">PS-Ratespiel</h1>
+        <p class="text-sm text-gray-400 mb-8" data-lang="start_subtitle">Ein Spiel, um dein Wissen über Autos zu testen!</p>
+
+        <!-- Sprachauswahl -->
+        <div class="mb-6">
+            <h3 class="text-xl font-semibold mb-2" data-lang="select_language">Sprache wählen:</h3>
+            <button class="lang-button interactive-element bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md mr-2" data-lang="de">Deutsch</button>
+            <button class="lang-button interactive-element bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md" data-lang="en">English</button>
+        </div>
+
+        <!-- Schwierigkeitsgrad-Auswahl -->
+        <div class="mb-8">
+            <h3 class="text-xl font-semibold mb-2" data-lang="select_difficulty">Modus wählen:</h3>
+            <div class="flex flex-col space-y-4">
+                <button class="difficulty-button interactive-element bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md" data-difficulty="short" data-lang="short">Kurzes Spiel (30s)</button>
+                <button class="difficulty-button interactive-element bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-6 rounded-lg shadow-md" data-difficulty="mid" data-lang="mid">Mittleres Spiel (1min)</button>
+                <button class="difficulty-button interactive-element bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg shadow-md" data-difficulty="long" data-lang="long">Langes Spiel (1.5min)</button>
+            </div>
+        </div>
+        <p id="start-message" class="text-red-400 mb-4"></p>
+
+        <!-- Highscore Anzeige und Reset -->
+        <div class="mt-4 flex flex-col items-center">
+            <h3 class="text-xl font-semibold mb-2" data-lang="highscore_title">Dein Highscore:</h3>
+            <span id="highscore" class="text-3xl font-bold text-teal-400 mb-2">0</span>
+            <button id="reset-highscore-button" class="text-sm text-gray-400 hover:underline" data-lang="reset_highscore">Highscore zurücksetzen</button>
+        </div>
+        
+        <!-- Impressum Link -->
+        <button id="impressum-link" class="text-blue-400 hover:underline mt-4 text-sm" data-lang="impressum">Impressum</button>
+    </div>
+
+    <!-- Haupt-Game-Container (standardmäßig ausgeblendet) -->
+    <div id="game-container" class="hidden game-container flex-col items-center text-center">
+        <h1 class="text-4xl font-extrabold mb-2 text-white" data-lang="game_title">PS-Ratespiel</h1>
+        <p class="text-sm text-gray-400 mb-8" data-lang="game_subtitle">Schätze die PS-Leistung des Autos!</p>
+
+        <!-- Anzeige für den Punktestand und Timer -->
+        <div class="score-display mb-8 w-full flex justify-between px-4">
+            <div>
+                <span class="text-lg font-semibold text-gray-300" data-lang="score_label">Punktestand:</span>
+                <span id="score" class="text-2xl font-bold text-yellow-400 ml-2">0</span>
+            </div>
+            <div>
+                <span class="text-lg font-semibold text-gray-300" data-lang="timer_label">Zeit:</span>
+                <span id="timer" class="text-2xl font-bold text-red-400 ml-2"></span>
+            </div>
+        </div>
+
+        <!-- Bild des Autos -->
+        <img id="car-image" src="" alt="Bild des Autos" class="car-image w-full max-w-sm mb-6 rounded-lg shadow-md border-2 border-gray-600">
+
+        <!-- Name des Autos -->
+        <h2 id="car-name" class="text-3xl font-bold mb-6 text-gray-200"></h2>
+
+        <!-- Eingabe für die PS-Schätzung -->
+        <div class="flex items-center space-x-4 w-full justify-center mb-6">
+            <input type="number" id="guess-input" placeholder="Deine Schätzung (PS)" class="w-full max-w-xs p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 interactive-element">
+            <button id="submit-button" class="interactive-element bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors duration-200" data-lang="guess_button">
+                Raten
+            </button>
+        </div>
+
+        <!-- Bereich für die Spielergebnisse -->
+        <div id="result-container" class="w-full text-lg font-medium text-center">
+            <!-- Dynamische Anzeige des Ergebnisses -->
+            <p id="result-message" class="result-message text-white mb-4"></p>
+            <p id="correct-answer-message" class="text-gray-400 mb-4"></p>
+            <p id="highscore-message" class="text-teal-400 font-bold hidden highscore-animation mb-4"></p>
+            <button id="next-car-button" class="interactive-element hidden bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors duration-200" data-lang="next_car">
+                Nächstes Auto
+            </button>
+        </div>
+    </div>
+
+    <!-- Impressum Modal -->
+    <div id="impressum-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="close-modal">&times;</span>
+            <h2 class="text-2xl font-bold mb-4" data-lang="impressum_title">Impressum</h2>
+            <p class="text-lg" data-lang="developer_name">Leonard Weinhold</p>
+            <p class="text-sm mt-2 text-gray-400" data-lang="impressum_note">
+                Dieses Spiel wurde als Beispiel entwickelt. Es verwendet Platzhalterbilder.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Array mit den Auto-Daten (Name, Bild-URL und PS)
+        // Hinweis: Die Bilder sind Platzhalter und können durch echte Bilder ersetzt werden.
+        const cars = [
+            { name: "Porsche 911 Carrera S", image: "https://placehold.co/400x250/333333/FFFFFF?text=Porsche+911", horsepower: 450 },
+            { name: "Tesla Model S Plaid", image: "https://placehold.co/400x250/555555/FFFFFF?text=Tesla+Model+S", horsepower: 1020 },
+            { name: "Ford Mustang GT", image: "https://placehold.co/400x250/777777/FFFFFF?text=Mustang+GT", horsepower: 450 },
+            { name: "Toyota GR Supra", image: "https://placehold.co/400x250/999999/FFFFFF?text=Toyota+Supra", horsepower: 382 },
+            { name: "Audi R8 V10 Performance", image: "https://placehold.co/400x250/BBBBBB/FFFFFF?text=Audi+R8", horsepower: 610 },
+            { name: "BMW M5 Competition", image: "https://placehold.co/400x250/DDDDDD/FFFFFF?text=BMW+M5", horsepower: 625 },
+            { name: "Volkswagen Golf R", image: "https://placehold.co/400x250/222222/FFFFFF?text=VW+Golf+R", horsepower: 320 },
+            { name: "Mercedes-AMG A 45 S", image: "https://placehold.co/400x250/444444/FFFFFF?text=AMG+A+45+S", horsepower: 421 },
+            { name: "Nissan GT-R Nismo", image: "https://placehold.co/400x250/666666/FFFFFF?text=Nissan+GT-R", horsepower: 600 },
+            { name: "Honda Civic Type R", image: "https://placehold.co/400x250/888888/FFFFFF?text=Honda+Civic+Type+R", horsepower: 320 },
+            { name: "Lamborghini Aventador SVJ", image: "https://placehold.co/400x250/AAAAAA/FFFFFF?text=Aventador+SVJ", horsepower: 770 },
+            { name: "Ferrari 488 GTB", image: "https://placehold.co/400x250/CCCCCC/FFFFFF?text=Ferrari+488", horsepower: 670 },
+            { name: "Dodge Challenger SRT Hellcat", image: "https://placehold.co/400x250/EEEEEE/000000?text=Challenger+Hellcat", horsepower: 717 },
+            { name: "Subaru WRX STI", image: "https://placehold.co/400x250/111111/FFFFFF?text=Subaru+WRX+STI", horsepower: 310 },
+            { name: "Chevrolet Corvette Z06", image: "https://placehold.co/400x250/333333/FFFFFF?text=Corvette+Z06", horsepower: 670 },
+            { name: "McLaren 720S", image: "https://placehold.co/400x250/555555/FFFFFF?text=McLaren+720S", horsepower: 720 },
+            { name: "Bugatti Chiron", image: "https://placehold.co/400x250/777777/FFFFFF?text=Bugatti+Chiron", horsepower: 1500 },
+            { name: "Koenigsegg Jesko Absolut", image: "https://placehold.co/400x250/999999/FFFFFF?text=Koenigsegg+Jesko", horsepower: 1600 },
+            { name: "Toyota Prius", image: "https://placehold.co/400x250/BBBBBB/FFFFFF?text=Toyota+Prius", horsepower: 121 },
+            { name: "Nissan Leaf", image: "https://placehold.co/400x250/DDDDDD/FFFFFF?text=Nissan+Leaf", horsepower: 147 }
+        ];
+
+        // Übersetzungen für verschiedene Sprachen
+        const translations = {
+            de: {
+                start_subtitle: "Ein Spiel, um dein Wissen über Autos zu testen!",
+                select_language: "Sprache wählen:",
+                select_difficulty: "Modus wählen:",
+                short: "Kurzes Spiel (30s)",
+                mid: "Mittleres Spiel (1min)",
+                long: "Langes Spiel (1.5min)",
+                guess_button: "Raten",
+                next_car: "Nächstes Auto",
+                game_title: "PS-Ratespiel",
+                game_subtitle: "Schätze die PS-Leistung des Autos!",
+                score_label: "Punktestand:",
+                timer_label: "Zeit:",
+                end_game_title: "Spiel beendet!",
+                end_game_message: (reason) => {
+                    if (reason === 'timeUp') return "Zeit abgelaufen!";
+                    return "Du hast alle Autos durchgespielt!";
+                },
+                end_score_message: (score) => `Dein Endstand ist: ${score} Punkte.`,
+                new_game: "Erneut versuchen",
+                invalid_guess: "Bitte eine gültige Zahl eingeben!",
+                points_awarded: (points, multiplier) => {
+                    const baseText = `Du hast ${Math.round(points)} Punkte bekommen!`;
+                    if (multiplier > 1) {
+                        return `${baseText} (Bonus: ${multiplier}x)`;
+                    }
+                    return baseText;
+                },
+                correct_answer: (hp) => `Die korrekte PS-Zahl war: ${hp}`,
+                impressum: "Impressum",
+                impressum_title: "Impressum",
+                developer_name: "Leonard Weinhold",
+                impressum_note: "Dieses Spiel wurde als Beispiel entwickelt. Es verwendet Platzhalterbilder.",
+                start_game_message: "Bitte wähle eine Spielmodus.",
+                highscore_title: "Dein Highscore:",
+                reset_highscore: "Highscore zurücksetzen",
+                new_highscore_message: "Neuer Highscore! 🎉",
+            },
+            en: {
+                start_subtitle: "A game to test your car knowledge!",
+                select_language: "Choose language:",
+                select_difficulty: "Choose mode:",
+                short: "Short Game (30s)",
+                mid: "Mid Game (1min)",
+                long: "Long Game (1.5min)",
+                guess_button: "Guess",
+                next_car: "Next Car",
+                game_title: "HP Guessing Game",
+                game_subtitle: "Guess the horsepower of the car!",
+                score_label: "Score:",
+                timer_label: "Time:",
+                end_game_title: "Game Over!",
+                end_game_message: (reason) => {
+                    if (reason === 'timeUp') return "Time's up!";
+                    return "You have completed all cars!";
+                },
+                end_score_message: (score) => `Your final score is: ${score} points.`,
+                new_game: "Try again",
+                invalid_guess: "Please enter a valid number!",
+                points_awarded: (points, multiplier) => {
+                    const baseText = `You got ${Math.round(points)} points!`;
+                    if (multiplier > 1) {
+                        return `${baseText} (Bonus: ${multiplier}x)`;
+                    }
+                    return baseText;
+                },
+                correct_answer: (hp) => `The correct horsepower was: ${hp}`,
+                impressum: "Impressum",
+                impressum_title: "Impressum",
+                developer_name: "Leonard Weinhold",
+                impressum_note: "This game was created as an example. It uses placeholder images.",
+                start_game_message: "Please choose a game mode.",
+                highscore_title: "Your Highscore:",
+                reset_highscore: "Reset Highscore",
+                new_highscore_message: "New Highscore! 🎉",
+            }
+        };
+
+        // DOM-Elemente
+        const homeContainer = document.getElementById("home-container");
+        const gameContainer = document.getElementById("game-container");
+        const carImage = document.getElementById("car-image");
+        const carName = document.getElementById("car-name");
+        const guessInput = document.getElementById("guess-input");
+        const submitButton = document.getElementById("submit-button");
+        const nextCarButton = document.getElementById("next-car-button");
+        const resultMessage = document.getElementById("result-message");
+        const correctAnswerMessage = document.getElementById("correct-answer-message");
+        const highscoreMessage = document.getElementById("highscore-message");
+        const scoreDisplay = document.getElementById("score");
+        const highscoreDisplay = document.getElementById("highscore");
+        const timerDisplay = document.getElementById("timer");
+        const startMessage = document.getElementById("start-message");
+        const impressumLink = document.getElementById("impressum-link");
+        const impressumModal = document.getElementById("impressum-modal");
+        const closeModalButton = document.getElementById("close-modal");
+        const resetHighscoreButton = document.getElementById("reset-highscore-button");
+
+        let currentCarIndex = 0;
+        let score = 0;
+        let highscore = 0;
+        let difficulty = null;
+        let timerInterval;
+        let currentLanguage = 'de';
+        const highscoreKey = 'carHPGameHighscore';
+
+        // Timer-Werte pro Schwierigkeitsgrad in Sekunden
+        const timerDurations = {
+            short: 30,
+            mid: 60,
+            long: 90
+        };
+        // Multiplikatoren für die Punkte
+        const scoreMultipliers = {
+            short: 1.0,
+            mid: 1.5,
+            long: 2.0
+        };
+
+        // Funktion zur Aktualisierung der UI-Texte basierend auf der Sprache
+        function updateUIForLanguage() {
+            document.querySelectorAll('[data-lang]').forEach(element => {
+                const langKey = element.getAttribute('data-lang');
+                const translation = translations[currentLanguage][langKey];
+                if (typeof translation === 'string') {
+                    element.textContent = translation;
+                }
+            });
+            document.getElementById('guess-input').placeholder = translations[currentLanguage].guess_button === 'Raten' ? "Deine Schätzung (PS)" : "Your Guess (HP)";
+        }
+        
+        // Highscore laden
+        function loadHighscore() {
+            try {
+                const storedHighscore = localStorage.getItem(highscoreKey);
+                highscore = storedHighscore ? parseInt(storedHighscore, 10) : 0;
+                highscoreDisplay.textContent = highscore;
+            } catch (e) {
+                console.error("Fehler beim Laden des Highscores aus localStorage:", e);
+                highscore = 0;
+            }
+        }
+
+        // Highscore speichern
+        function saveHighscore() {
+            try {
+                if (score > highscore) {
+                    highscore = score;
+                    localStorage.setItem(highscoreKey, highscore);
+                    highscoreDisplay.textContent = highscore;
+                    highscoreMessage.textContent = translations[currentLanguage].new_highscore_message;
+                    highscoreMessage.classList.remove('hidden');
+                }
+            } catch (e) {
+                console.error("Fehler beim Speichern des Highscores in localStorage:", e);
+            }
+        }
+
+        // Funktion, um das Spiel zu starten
+        function startGame() {
+            if (!difficulty) {
+                startMessage.textContent = translations[currentLanguage].start_game_message;
+                return;
+            }
+            
+            // Zufällige Reihenfolge der Autos festlegen
+            cars.sort(() => Math.random() - 0.5);
+
+            score = 0;
+            currentCarIndex = 0;
+            updateScore();
+            homeContainer.classList.add("hidden");
+            gameContainer.classList.remove("hidden");
+            gameContainer.classList.add("flex"); // Wichtig, um Flexbox wieder zu aktivieren
+            
+            // Starte den Timer für das gesamte Spiel
+            startTimer();
+            nextRound();
+        }
+
+        // Funktion, um die Anzeige des nächsten Autos zu laden
+        function nextRound() {
+            highscoreMessage.classList.add('hidden');
+
+            if (currentCarIndex >= cars.length) {
+                endGame('carsCompleted');
+                return;
+            }
+
+            const car = cars[currentCarIndex];
+            carImage.src = car.image;
+            carName.textContent = car.name;
+            guessInput.value = "";
+            guessInput.disabled = false;
+            submitButton.disabled = false;
+            resultMessage.textContent = "";
+            correctAnswerMessage.textContent = "";
+            nextCarButton.classList.add("hidden");
+            
+        }
+
+        // Funktion zur Überprüfung der Schätzung und Berechnung der Punkte
+        function checkGuess() {
+            const guess = parseInt(guessInput.value, 10);
+            
+            guessInput.disabled = true;
+            submitButton.disabled = true;
+
+            const currentCar = cars[currentCarIndex];
+            const actualHorsepower = currentCar.horsepower;
+            let pointsAwarded = 0;
+            let multiplier = scoreMultipliers[difficulty] || 1;
+
+            if (isNaN(guess)) {
+                resultMessage.textContent = translations[currentLanguage].invalid_guess;
+                resultMessage.style.color = "#ef4444";
+            } else {
+                const difference = Math.abs(guess - actualHorsepower);
+                pointsAwarded = Math.max(0, 100 - difference);
+                
+                // Punkte mit Multiplikator anpassen
+                pointsAwarded *= multiplier;
+                score += pointsAwarded;
+
+                resultMessage.style.color = pointsAwarded > 0 ? "#10b981" : "#ef4444";
+                resultMessage.textContent = translations[currentLanguage].points_awarded(pointsAwarded, multiplier);
+            }
+            
+            updateScore();
+            correctAnswerMessage.textContent = translations[currentLanguage].correct_answer(actualHorsepower);
+            resultMessage.classList.add('show');
+            nextCarButton.classList.remove("hidden");
+            currentCarIndex++;
+        }
+
+        // Timer-Funktionen
+        function startTimer() {
+            let timeLeft = timerDurations[difficulty];
+            timerDisplay.textContent = timeLeft;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame('timeUp');
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerDisplay.textContent = timerDurations[difficulty] || 0;
+        }
+
+        // Funktion zum Aktualisieren des Punktestands im UI
+        function updateScore() {
+            scoreDisplay.textContent = Math.round(score);
+        }
+
+        // Funktion, um das Spiel zu beenden und das Endergebnis anzuzeigen
+        function endGame(reason) {
+            clearInterval(timerInterval);
+            saveHighscore(); // Highscore speichern am Ende des Spiels
+
+            carName.textContent = translations[currentLanguage].end_game_title;
+            carImage.src = "https://placehold.co/400x250/222222/FFFFFF?text=ENDE";
+            resultMessage.textContent = translations[currentLanguage].end_game_message(reason);
+            resultMessage.style.color = "#f7fafc";
+            correctAnswerMessage.textContent = translations[currentLanguage].end_score_message(Math.round(score));
+            
+            guessInput.classList.add("hidden");
+            submitButton.classList.add("hidden");
+            nextCarButton.textContent = translations[currentLanguage].new_game;
+            nextCarButton.classList.remove("hidden"); // Ensure button is visible
+            nextCarButton.onclick = () => {
+                guessInput.classList.remove("hidden");
+                submitButton.classList.remove("hidden");
+                // Zurück zum Startbildschirm
+                homeContainer.classList.remove("hidden");
+                gameContainer.classList.add("hidden");
+                difficulty = null;
+                startMessage.textContent = "";
+                nextCarButton.onclick = nextRound; // Reset click handler
+                updateUIForLanguage();
+                loadHighscore();
+            };
+        }
+
+        // Funktion zum Anzeigen einer temporären Nachricht
+        function showTempMessage(message) {
+            const tempMessageDiv = document.createElement('div');
+            tempMessageDiv.className = 'temp-message';
+            tempMessageDiv.textContent = message;
+            document.body.appendChild(tempMessageDiv);
+            setTimeout(() => {
+                tempMessageDiv.remove();
+            }, 3000); // Nachricht verschwindet nach 3 Sekunden
+        }
+
+        // Event Listener für die Buttons
+        submitButton.addEventListener("click", () => checkGuess());
+        nextCarButton.addEventListener("click", nextRound);
+        
+        // Event Listener für Schwierigkeitsgrad-Buttons
+        document.querySelectorAll('.difficulty-button').forEach(button => {
+            button.addEventListener('click', (event) => {
+                difficulty = event.target.dataset.difficulty;
+                document.querySelectorAll('.difficulty-button').forEach(btn => btn.classList.remove('bg-blue-600'));
+                event.target.classList.add('bg-blue-600');
+                startGame();
+            });
+        });
+
+        // Event Listener für Sprach-Buttons
+        document.querySelectorAll('.lang-button').forEach(button => {
+            button.addEventListener('click', (event) => {
+                currentLanguage = event.target.dataset.lang;
+                document.querySelectorAll('.lang-button').forEach(btn => btn.classList.remove('bg-blue-600'));
+                event.target.classList.add('bg-blue-600');
+                updateUIForLanguage();
+                startMessage.textContent = "";
+            });
+        });
+
+        // Event Listener für Highscore zurücksetzen
+        resetHighscoreButton.addEventListener('click', () => {
+            try {
+                localStorage.removeItem(highscoreKey);
+                highscore = 0;
+                highscoreDisplay.textContent = highscore;
+                showTempMessage("Highscore wurde zurückgesetzt.");
+            } catch (e) {
+                console.error("Fehler beim Zurücksetzen des Highscores:", e);
+            }
+        });
+
+        // Event Listener für Impressum
+        impressumLink.addEventListener('click', () => {
+            impressumModal.style.display = 'block';
+        });
+
+        closeModalButton.addEventListener('click', () => {
+            impressumModal.style.display = 'none';
+        });
+
+        window.onclick = function(event) {
+            if (event.target == impressumModal) {
+                impressumModal.style.display = 'none';
+            }
+        };
+
+        // Starte die UI-Aktualisierung, wenn die Seite geladen ist
+        window.onload = () => {
+            loadHighscore();
+            updateUIForLanguage();
+        };
+
+    </script>
+</body>
+</html>
